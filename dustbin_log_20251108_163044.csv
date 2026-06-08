@@ -1,0 +1,3 @@
+Timestamp,Distance_CM,Waste_Type,Lid_Status,Sorting_Action
+2025-11-08T16:30:50.556666,400.0,Recyclable,Open,Sorted
+2025-11-08T16:30:50.563206,400.0,None,Closed,None

@@ -1,0 +1,62 @@
+{
+  "model_path": "best.pt",
+  "video_file": "video.h264",
+  "frame_dir": "processed_frames",
+  "preview_size": [
+    280,
+    210
+  ],
+  "font_path": "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+  "overlay_font_size": 36,
+  "process_every_n_frames": 1,
+  "record_duration_ms": 10000,
+  "analyze_start_sec": 3,
+  "analyze_duration_sec": 4,
+  "ir_obstacle_pin": 26,
+  "buzzer_pin": 16,
+  "led_pin": 18,
+  "gas_sensor_pin": 20,
+  "servo1_pin": 12,
+  "servo2_pin": 5,
+  "metal_sensor_pin": 17,
+  "bin_trig_a": 6,
+  "bin_echo_a": 13,
+  "proximity_trig_b": 23,
+  "proximity_echo_b": 24,
+  "bin_a": {
+    "empty_cm": 58.98,
+    "full_cm": 8.0
+  },
+  "bin_b": {
+    "empty_cm": 38.98,
+    "full_cm": 8.0
+  },
+  "servo1": {
+    "center": 123,
+    "min": 2,
+    "max": 198
+  },
+  "servo2": {
+    "center": 123,
+    "min": 0,
+    "max": 180
+  },
+  "metal_categories": [
+    "metal_can",
+    "metal_bottle",
+    "metal_container"
+  ],
+  "non_metal_categories": [
+    "plastic",
+    "paper",
+    "glass"
+  ],
+  "hazardous_categories": [
+    "battery",
+    "chemical",
+    "medical",
+    "hazardous"
+  ],
+  "ir_debounce_ms": 500,
+  "frame_retention_hours": 24
+}

@@ -1,0 +1,56 @@
+import cv2
+import easyocr
+import threading
+
+# Initialize OCR reader
+reader = easyocr.Reader(['en'])
+
+# Camera sources (0 and 1, or adjust depending on your hardware)
+cam1 = cv2.VideoCapture(0)
+cam2 = cv2.VideoCapture(1)
+
+def detect_plate(frame, cam_name):
+    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    edges = cv2.Canny(gray, 100, 200)
+    contours, _ = cv2.findContours(edges, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+    contours = sorted(contours, key=cv2.contourArea, reverse=True)[:10]
+
+    for contour in contours:
+        approx = cv2.approxPolyDP(contour, 0.018 * cv2.arcLength(contour, True), True)
+        if len(approx) == 4:  # Rectangular candidate
+            x, y, w, h = cv2.boundingRect(contour)
+            plate = gray[y:y+h, x:x+w]
+
+            result = reader.readtext(plate)
+            if result:
+                plate_text = result[0][-2]
+                cv2.rectangle(frame, (x, y), (x+w, y+h), (0, 255, 0), 2)
+                cv2.putText(frame, plate_text, (x, y-10),
+                            cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
+                print(f"{cam_name} Detected Plate: {plate_text}")
+                break
+    return frame
+
+def process_camera(cam, name):
+    while True:
+        ret, frame = cam.read()
+        if not ret:
+            break
+        frame = detect_plate(frame, name)
+        cv2.imshow(name, frame)
+        if cv2.waitKey(1) & 0xFF == ord('q'):
+            break
+
+# Run both cameras in parallel threads
+t1 = threading.Thread(target=process_camera, args=(cam1, "Camera 1"))
+t2 = threading.Thread(target=process_camera, args=(cam2, "Camera 2"))
+
+t1.start()
+t2.start()
+
+t1.join()
+t2.join()
+
+cam1.release()
+cam2.release()
+cv2.destroyAllWindows()

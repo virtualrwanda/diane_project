@@ -1,0 +1,15 @@
+Timestamp,Distance_CM,Waste_Type,Lid_Status,Sorting_Action
+2025-11-08T14:09:23.985175,400.0,Recyclable,Open,Sorted
+2025-11-08T14:09:23.997085,400.0,None,Closed,None
+2025-11-08T14:09:28.458233,400.0,Recyclable,Open,Sorted
+2025-11-08T14:09:28.466491,400.0,None,Closed,None
+2025-11-08T14:09:33.027206,400.0,Recyclable,Open,Sorted
+2025-11-08T14:09:33.041858,400.0,None,Closed,None
+2025-11-08T14:09:37.508563,400.0,Recyclable,Open,Sorted
+2025-11-08T14:09:37.521518,400.0,None,Closed,None
+2025-11-08T14:09:41.948111,400.0,Recyclable,Open,Sorted
+2025-11-08T14:09:41.966601,400.0,None,Closed,None
+2025-11-08T14:09:46.443905,400.0,Recyclable,Open,Sorted
+2025-11-08T14:09:46.465570,400.0,None,Closed,None
+2025-11-08T14:09:50.938539,400.0,Recyclable,Open,Sorted
+2025-11-08T14:09:50.957872,400.0,None,Closed,None

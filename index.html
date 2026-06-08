@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Cameras</title>
+    <script src="https://unpkg.com/tesseract.js@4.0.0/dist/tesseract.min.js"></script>
+</head>
+<body>
+    <h2>Camera Test</h2>
+    <video id="video" width="480" height="360" autoplay></video>
+    <select id="cameraSelect"></select>
+    <script>
+        async function populateCameraSelect() {
+            const devices = await navigator.mediaDevices.enumerateDevices();
+            const videoDevices = devices.filter(device => device.kind === 'videoinput');
+            const select = document.getElementById('cameraSelect');
+            videoDevices.forEach((device, index) => {
+                const option = document.createElement('option');
+                option.value = device.deviceId;
+                option.text = device.label || `Camera ${index + 1}`;
+                select.appendChild(option);
+            });
+        }
+
+        async function startCamera(deviceId) {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { deviceId: deviceId ? { exact: deviceId } : undefined, width: 480, height: 360 }
+                });
+                document.getElementById('video').srcObject = stream;
+            } catch (err) {
+                console.error('Error accessing camera:', err);
+                alert('Failed to access camera: ' + err.message);
+            }
+        }
+
+        document.getElementById('cameraSelect').addEventListener('change', (e) => {
+            startCamera(e.target.value);
+        });
+
+        populateCameraSelect();
+        startCamera(); // Start with default camera
+        
+        
+        async function processFrames(videoElement, canvasElement, gateType) {
+    const canvas = canvasElement;
+    const ctx = canvas.getContext('2d');
+    canvas.width = FRAME_WIDTH;
+    canvas.height = FRAME_HEIGHT;
+
+    async function processFrame() {
+        if ((gateType === 'entrance' && !isStreamingEntrance) || (gateType === 'exit' && !isStreamingExit)) {
+            setTimeout(processFrame, 10);
+            return;
+        }
+
+        ctx.drawImage(videoElement, 0, 0, FRAME_WIDTH, FRAME_HEIGHT);
+        if (gateType === 'entrance') {
+            frameCountEntrance++;
+        } else {
+            frameCountExit++;
+        }
+
+        const now = Date.now() / 1000;
+        const lastPlate = gateType === 'entrance' ? lastPlateEntrance : lastPlateExit;
+        const lastPlateTime = gateType === 'entrance' ? lastPlateTimeEntrance : lastPlateTimeExit;
+
+        if ((gateType === 'entrance' ? frameCountEntrance : frameCountExit) % FRAME_SKIP === 0) {
+            if (lastPlate && (now - lastPlateTime) < 5) {
+                ctx.strokeStyle = 'green';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(
+                    FRAME_WIDTH * ROI_LEFT,
+                    FRAME_HEIGHT * ROI_TOP,
+                    FRAME_WIDTH * (ROI_RIGHT - ROI_LEFT),
+                    FRAME_HEIGHT * (ROI_BOTTOM - ROI_TOP)
+                );
+                ctx.fillStyle = 'green';
+                ctx.font = '20px monospace';
+                ctx.fillText(lastPlate, 5, 50);
+            } else {
+                const roiCanvas = document.createElement('canvas');
+                roiCanvas.width = FRAME_WIDTH * (ROI_RIGHT - ROI_LEFT);
+                roiCanvas.height = FRAME_HEIGHT * (ROI_BOTTOM - ROI_TOP);
+                const roiCtx = roiCanvas.getContext('2d');
+                roiCtx.drawImage(
+                    canvas,
+                    FRAME_WIDTH * ROI_LEFT,
+                    FRAME_HEIGHT * ROI_TOP,
+                    FRAME_WIDTH * (ROI_RIGHT - ROI_LEFT),
+                    FRAME_HEIGHT * (ROI_BOTTOM - ROI_TOP),
+                    0, 0,
+                    roiCanvas.width,
+                    roiCanvas.height
+                );
+                try {
+                    const { data } = await Tesseract.recognize(
+                        roiCanvas,
+                        'eng',
+                        {
+                            tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',
+                            psm: 7
+                        }
+                    );
+                    const text = data.text.replace(/[^A-Z0-9]/g, '').toUpperCase();
+                    if (text.length >= 5 && text.length <= 10 && PLATE_REGEX.test(text)) {
+                        if (gateType === 'entrance') {
+                            lastPlateEntrance = text;
+                            lastPlateTimeEntrance = now;
+                        } else {
+                            lastPlateExit = text;
+                            lastPlateTimeExit = now;
+                        }
+                        ctx.strokeStyle = 'green';
+                        ctx.lineWidth = 2;
+                        ctx.strokeRect(
+                            FRAME_WIDTH * ROI_LEFT,
+                            FRAME_HEIGHT * ROI_TOP,
+                            FRAME_WIDTH * (ROI_RIGHT - ROI_LEFT),
+                            FRAME_HEIGHT * (ROI_BOTTOM - ROI_TOP)
+                        );
+                        ctx.fillStyle = 'green';
+                        ctx.font = '20px monospace';
+                        ctx.fillText(text, 5, 50);
+                        if (ws && ws.readyState === WebSocket.OPEN) {
+                            ws.send(JSON.stringify({ type: 'plate', gateType, plate_text: text }));
+                        }
+                    }
+                } catch (err) {
+                    console.error(`Tesseract.js error for ${gateType}:`, err);
+                }
+            }
+        }
+
+        ctx.fillStyle = 'yellow';
+        ctx.font = '20px monospace';
+        ctx.fillText(`${gateType.charAt(0).toUpperCase() + gateType.slice(1)} Camera`, 5, 30);
+        setTimeout(processFrame, 10);
+    }
+
+    processFrame();
+}
+    </script>
+</body>
+</html>
